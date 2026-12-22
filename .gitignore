@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+model/*.pkl
+.venv/
+venv/
+.DS_Store

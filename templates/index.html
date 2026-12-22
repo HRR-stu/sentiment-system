@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>中文商品评论情感分析系统</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>中文商品评论情感分析系统</h1>
+      <p class="subtitle">基于 TF-IDF 特征与逻辑回归（Logistic Regression）的中文文本二分类</p>
+    </header>
+
+    <section class="card">
+      <label for="comment">请输入一条商品评论：</label>
+      <textarea id="comment" rows="4" placeholder="例如：物流很快，包装严实，客服态度非常好"></textarea>
+      <div class="examples">
+        <span>试试：</span>
+        <button type="button" data-text="东西质量很好，做工精细，外观也很漂亮">正面示例</button>
+        <button type="button" data-text="质量差，用了两天就坏了，客服还不理人">负面示例</button>
+      </div>
+      <button id="analyzeBtn" class="primary">分析情感</button>
+    </section>
+
+    <section id="result" class="card hidden">
+      <h2>分析结果</h2>
+      <div class="verdict">
+        <span id="label" class="badge"></span>
+        <span id="confidence"></span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">正面概率</span>
+        <div class="bar"><div id="posBar" class="bar pos"></div></div>
+        <span id="posProb"></span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">负面概率</span>
+        <div class="bar"><div id="negBar" class="bar neg"></div></div>
+        <span id="negProb"></span>
+      </div>
+      <div class="keywords">
+        <span class="kw-title">判分词：</span>
+        <span id="kwList"></span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const btn = document.getElementById('analyzeBtn');
+    const resultBox = document.getElementById('result');
+
+    async function analyze(text) {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.error || '分析失败');
+        return;
+      }
+      const data = await res.json();
+      showResult(data);
+    }
+
+    function showResult(data) {
+      resultBox.classList.remove('hidden');
+      const label = document.getElementById('label');
+      label.textContent = data.label;
+      label.className = 'badge ' + (data.label_id === 1 ? 'pos' : 'neg');
+      document.getElementById('confidence').textContent =
+        '置信度 ' + Math.max(data.prob_positive, data.prob_negative).toFixed(2);
+      document.getElementById('posBar').style.width = (data.prob_positive * 100) + '%';
+      document.getElementById('negBar').style.width = (data.prob_negative * 100) + '%';
+      document.getElementById('posProb').textContent = data.prob_positive.toFixed(2);
+      document.getElementById('negProb').textContent = data.prob_negative.toFixed(2);
+      document.getElementById('kwList').textContent = data.keywords.join('、') || '—';
+    }
+
+    btn.addEventListener('click', () => {
+      const text = document.getElementById('comment').value.trim();
+      if (text) analyze(text);
+    });
+
+    document.querySelectorAll('.examples button').forEach(b => {
+      b.addEventListener('click', () => {
+        document.getElementById('comment').value = b.dataset.text;
+        analyze(b.dataset.text);
+      });
+    });
+  </script>
+</body>
+</html>
